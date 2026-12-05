@@ -156,8 +156,9 @@ export function WagoSuggestion({ posRef, inRecipe = false }) {
     </div>
   )
   // In the recipe editor only where this project's recipes already use connectors, and this position has no template yet.
+  // Never for a set the recipe already carries in full: that is done, not a suggestion (DE8EZ8).
   const m = groups.members.get(posRef)
-  if (!sugg.length || (inRecipe && (!groups.sigs.size || m?.templates.length || m?.clash))) return chipCard || null
+  if (!sugg.length || all[0]?.complete || (inRecipe && (!groups.sigs.size || m?.templates.length || m?.clash))) return chipCard || null
   // What the project does (#66), by product code: the set this position already carries most
   // of leads; failing that, the one most other positions carry most of.
   const setCodes = sugg.map(o => globalConnectors().find(g => g.key === o.key).parts.map(p => String(p.code).toUpperCase()))
