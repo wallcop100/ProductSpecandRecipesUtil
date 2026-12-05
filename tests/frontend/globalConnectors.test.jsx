@@ -294,3 +294,52 @@ describe('checking a served set', () => {
     expect(api.current.shareOutcomes.mock.calls[0][1][0]).toMatchObject({ kind: 'connector', outcome: 'rejected', final: null })
   })
 })
+
+describe('a set the recipe already carries in full is not suggested (DE8EZ8)', () => {
+  // A06m on 5642: every part of 2-pin DALI + 3-pin LEN, site side on the position, driver side in its wrapper.
+  const A06M = [
+    ['ET-2PIN-DALI-SOCKET', '770-1102', 'P'], ['ET-2PIN-DALI-SR-SOCKET', '770-502/041-000', 'P'],
+    ['ET-3PIN-MAINS-SOCKET', '770-203', 'P'], ['ET-3PIN-MAINS-SR', '770-503', 'P'],
+    ['ET-2PIN-DALI-PLUG', '770-1112', 'W'], ['ET-2PIN-DALI-SR-PLUG', '770-502/042-000', 'W'],
+    ['ET-3PIN-MAINS-PLUG', '770-213', 'W'], ['ET-3PIN-MAINS-SR-PLUG', '770-503/023-000', 'W'],
+  ]
+  const codes = A06M.map(([, c]) => c)
+  const served = JSON.parse(readFileSync(resolve(process.cwd(), 'tests/frontend/fixtures/de8ez8-served-connectors.json'), 'utf8')).connectors
+  function a06m() {
+    const row = ([ref, , where], i) => ({ _id: `a${i}`, _row_num: 1, PositionTypeRef: 'A01',
+      ContextType: where === 'W' ? 'ElementType' : 'PositionType', ContextRef: where === 'W' ? 'ET-DL-A01' : 'A01', ElementTypeRef: ref, Quantity: 1 })
+    setup({ psRows: A06M.map(([ref, code]) => ({ ElementTypeRef: ref, ProductCode: code })),
+      recipes: [{ _id: 'dl', _row_num: 1, PositionTypeRef: 'A01', ContextType: 'PositionType', ContextRef: 'A01', ElementTypeRef: 'ET-DL-A01', IsDesign: 'Y', Quantity: 1 },
+        ...A06M.map(row)],
+      elementTypes: A06M.map(([ref]) => ({ ElementTypeRef: ref, Family: 'ET-CONNECTORS' })), connectorFamilies: ['ET-CONNECTORS'] })
+  }
+  afterEach(() => { G.setConnectorLibrary(null) })
+
+  test('setInRecipe says when every part of the set is there', () => {
+    expect(G.setInRecipe(codes)).toEqual([expect.objectContaining({ key: 'dali-2+3', complete: true })])
+    expect(G.setInRecipe(['770-1102', '770-203'])).toEqual([expect.objectContaining({ key: 'dali-2+3', complete: false })])
+  })
+
+  test('the library served on 2026-11-18 (2pin-dali swapped to Remote CC) no longer mislabels it 3-pin LEN', () => {
+    expect(G.setConnectorLibrary(served)).toBe(true)
+    // That library has no 2-pin DALI parts at all, so the mains half is the best match; the card must still stay away.
+    expect(G.setInRecipe(codes)).toEqual([expect.objectContaining({ key: '3pin-len', complete: true })])
+    a06m()
+    useStore.setState({ library: { connectors: served } })
+    render(<ConnectorsPane posRef="A01" />)
+    expect(screen.queryByTestId('wago-suggestion')).toBeNull()
+  })
+
+  test('drawer and recipe editor: no card for a full set; a partial one is still offered', () => {
+    a06m()
+    const { unmount } = render(<ConnectorsPane posRef="A01" />)
+    expect(screen.queryByTestId('wago-suggestion')).toBeNull()
+    unmount()
+    const r2 = render(<WagoSuggestion posRef="A01" inRecipe />)
+    expect(screen.queryByTestId('wago-suggestion')).toBeNull()
+    r2.unmount()
+    useStore.setState({ recipes: useStore.getState().recipes.filter(r => r.ElementTypeRef !== 'ET-3PIN-MAINS-PLUG') })
+    render(<ConnectorsPane posRef="A01" />)
+    expect(screen.getByTestId('wago-suggestion')).toHaveTextContent('Suggested: Wago 2-pin DALI + 3-pin LEN')
+  })
+})
