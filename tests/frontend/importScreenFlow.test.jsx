@@ -196,7 +196,7 @@ describe('the Form, as a table', () => {
     await screen.findByTestId('form-table')
     // QC5010 is in the Product Spec: its row is confirmed already.
     expect(screen.getAllByLabelText(/^Confirm row/)[0]).toBeChecked()
-    fireEvent.click(await screen.findByRole('button', { name: /Add 1 to Product Spec/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /^Go to Recipes/ }))
     fireEvent.click(await screen.findByRole('button', { name: /Build recipes for this position/ }))
     expect(onReviewPositions).toHaveBeenCalledWith(['A1'])
   })
@@ -281,10 +281,10 @@ describe('finish first, then add', () => {
     })
     render(<ProductCodeImportScreen onBack={vi.fn()} onReviewPositions={vi.fn()} />)
     await screen.findByTestId('form-table')
-    expect(screen.getByRole('button', { name: /Add 1 to Product Spec/ })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /^Go to Recipes/ })).toBeDisabled()
     expect(screen.getByTestId('stage-todo')).toHaveTextContent('confirm 1 row')
     fireEvent.click(screen.getByLabelText('More'))
-    expect(await screen.findByText(/Add only the 1 finished now/)).toBeInTheDocument()
+    expect(await screen.findAllByText(/Go to Recipes/)).toHaveLength(2)   // the button and the ⋯ item   // QC50 is already in spec: nothing to add
     // The blocker is one click away: it filters the table to the row still to confirm.
     fireEvent.click(screen.getByTestId('todo-unconfirmed'))
     const confirms = within(screen.getByTestId('form-table')).getAllByLabelText(/^Confirm row/)
@@ -311,7 +311,7 @@ describe('finish first, then add', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Apply 1$/ }))
     await tick()
     expect(screen.queryByTestId('stage-todo')).toBeNull()
-    expect(screen.getByRole('button', { name: /Add 1 to Product Spec/ })).not.toBeDisabled()
+    expect(screen.getByRole('button', { name: /^Go to Recipes/ })).not.toBeDisabled()
   })
 })
 
