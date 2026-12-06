@@ -284,7 +284,7 @@ describe('finish first, then add', () => {
     expect(screen.getByRole('button', { name: /^Go to Recipes/ })).toBeDisabled()
     expect(screen.getByTestId('stage-todo')).toHaveTextContent('confirm 1 row')
     fireEvent.click(screen.getByLabelText('More'))
-    expect(await screen.findByRole('menuitem', { name: /Go to Recipes/ })).toBeInTheDocument()   // QC50 is already in spec: nothing to add
+    expect(await screen.findAllByText(/Go to Recipes/)).toHaveLength(2)   // the button and the ⋯ item   // QC50 is already in spec: nothing to add
     // The blocker is one click away: it filters the table to the row still to confirm.
     fireEvent.click(screen.getByTestId('todo-unconfirmed'))
     const confirms = within(screen.getByTestId('form-table')).getAllByLabelText(/^Confirm row/)
