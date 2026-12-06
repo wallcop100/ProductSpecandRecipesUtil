@@ -944,6 +944,9 @@ export default function ProductCodeImportScreen({ onBack, onReviewPositions, emb
   // no reason to hold the finished ones hostage to it. The draft survives so the
   // rest can be finished later.
   const stageable = allEntries.filter(e => e.etRef).length
+  // What staging will actually write to the Product Spec: a code already in spec ('green') is
+  // left alone, so it is not "to add" (8FFDRP: "Add 34" with every row In Spec, Needs ET 0).
+  const toAdd = allEntries.filter(e => e.etRef && (e.placeholder || e.status !== 'green')).length
   const leftBehind = allEntries.length - stageable
   const canStage = stageable > 0
   // The main button waits for the whole Form: every row confirmed, every code with an
@@ -1795,7 +1798,7 @@ export default function ProductCodeImportScreen({ onBack, onReviewPositions, emb
           <Dropdown.Menu style={{ fontSize: 12 }}>
             <Dropdown.Item onClick={() => handleStage()} disabled={!canStage || ready}
               title="Adds the codes that already have an ElementType; the rest wait in your draft">
-              <MaterialIcon name="playlist_add" size={14} /> Add only the {stageable} finished now
+              <MaterialIcon name="playlist_add" size={14} /> {toAdd ? <>Add only the {toAdd} finished now</> : 'Go to Recipes'}
             </Dropdown.Item>
             <Dropdown.Item onClick={reimport}>
               <MaterialIcon name="restart_alt" size={14} /> Re-import from a spreadsheet…
@@ -2164,7 +2167,7 @@ export default function ProductCodeImportScreen({ onBack, onReviewPositions, emb
                 </div>
               ) : null}
               <Button variant="primary" size="sm" className="w-100" disabled={!ready} onClick={() => handleStage()}>
-                <MaterialIcon name="playlist_add" size={14} /> Add {stageable} to Product Spec
+                <MaterialIcon name="playlist_add" size={14} /> {toAdd ? `Add ${toAdd} to Product Spec` : 'Go to Recipes'}
               </Button>
               {!ready && (unconfirmedCount > 0 || unassigned.length > 0) && (
                 <div className="mt-1 px-2 py-1 rounded" data-testid="stage-todo"
